@@ -48,7 +48,7 @@ class AdhkarSearchController extends GetxController {
     updateQuery(value);
     await _storage.addRecentSearch(value);
     recentSearches.assignAll(_storage.getRecentSearches());
-    await runSearch();
+    // لا نستدعي runSearch مباشرة؛ الـ debounce سيتولى ذلك
   }
 
   Future<void> runSearch() async {
@@ -58,8 +58,13 @@ class AdhkarSearchController extends GetxController {
       return;
     }
     isSearching.value = true;
-    results.value = await _searchAdhkar(value);
-    isSearching.value = false;
+    try {
+      results.value = await _searchAdhkar(value);
+    } catch (exception) {
+      results.value = const SearchResultEntity(categories: [], adhkar: []);
+    } finally {
+      isSearching.value = false;
+    }
   }
 
   void openCategory(CategoryEntity category) {

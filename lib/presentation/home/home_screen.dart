@@ -60,6 +60,13 @@ class _HomeTab extends GetView<HomeController> {
         return const LoadingShimmer(itemCount: 10);
       }
 
+      if (controller.error.value.isNotEmpty) {
+        return _ErrorView(
+          message: controller.error.value,
+          onRetry: controller.loadCategories,
+        );
+      }
+
       return CustomScrollView(
         slivers: [
           SliverAppBar(
@@ -71,11 +78,6 @@ class _HomeTab extends GetView<HomeController> {
                 onPressed: controller.openSearch,
                 icon: const Icon(Icons.search_rounded),
               ),
-              IconButton(
-                tooltip: 'الإعدادات',
-                onPressed: controller.openSettings,
-                icon: const Icon(Icons.settings_rounded),
-              ),
             ],
             flexibleSpace: FlexibleSpaceBar(
               titlePadding: const EdgeInsetsDirectional.only(
@@ -83,7 +85,7 @@ class _HomeTab extends GetView<HomeController> {
                 bottom: 16,
               ),
               title: const Text(
-                'حصن المسلم',
+                'أذكاري',
                 style: TextStyle(
                   fontFamily: 'Amiri',
                   fontWeight: FontWeight.w700,
@@ -115,7 +117,7 @@ class _HomeTab extends GetView<HomeController> {
                     end: 18,
                     bottom: 58,
                     child: Text(
-                      'أذكار وأدعية من كتاب حصن المسلم',
+                      'أذكار وأدعية من تطبيق أذكاري',
                       textAlign: TextAlign.right,
                       style: TextStyle(
                         fontFamily: 'Cairo',
@@ -147,7 +149,7 @@ class _HomeTab extends GetView<HomeController> {
                 crossAxisCount: 2,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
-                childAspectRatio: 1.05,
+                childAspectRatio: 1.5,
               ),
               itemBuilder: (context, index) {
                 final category = controller.categories[index];
@@ -172,5 +174,47 @@ class _HomeTab extends GetView<HomeController> {
         ],
       );
     });
+  }
+}
+
+class _ErrorView extends StatelessWidget {
+  const _ErrorView({required this.message, required this.onRetry});
+
+  final String message;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(32),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.error_outline_rounded,
+              size: 56,
+              color: Theme.of(context).colorScheme.error,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Cairo',
+                fontSize: 18,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton.icon(
+              onPressed: onRetry,
+              icon: const Icon(Icons.refresh_rounded),
+              label: const Text('إعادة المحاولة'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 }

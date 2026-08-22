@@ -2,6 +2,7 @@ import 'package:get/get.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../core/services/audio_service.dart';
+import '../../core/extensions/string_extensions.dart';
 import '../../core/services/haptic_service.dart';
 import '../../core/services/storage_service.dart';
 import '../../core/utils/audio_path_resolver.dart';
@@ -30,6 +31,7 @@ class AdhkarListController extends GetxController {
   final RxMap<int, int> counters = <int, int>{}.obs;
   final RxSet<String> favorites = <String>{}.obs;
   final RxBool isLoading = true.obs;
+  final RxString error = ''.obs;
 
   int get categoryId => category.value?.id ?? _readCategoryId();
 
@@ -43,15 +45,21 @@ class AdhkarListController extends GetxController {
 
   Future<void> loadCategory() async {
     isLoading.value = true;
-    final id = _readCategoryId();
-    final loadedCategory = await _getCategoryAdhkar.getCategory(id);
-    category.value = loadedCategory;
-    adhkar.assignAll(loadedCategory?.adhkar ?? const []);
-    counters.assignAll({
-      for (final item in adhkar) item.id: _storage.getProgress(id, item.id),
-    });
-    favorites.assignAll(_storage.getAllFavoriteKeys());
-    isLoading.value = false;
+    error.value = '';
+    try {
+      final id = _readCategoryId();
+      final loadedCategory = await _getCategoryAdhkar.getCategory(id);
+      category.value = loadedCategory;
+      adhkar.assignAll(loadedCategory?.adhkar ?? const []);
+      counters.assignAll({
+        for (final item in adhkar) item.id: _storage.getProgress(id, item.id),
+      });
+      favorites.assignAll(_storage.getAllFavoriteKeys());
+    } catch (exception) {
+      error.value = 'تعذر تحميل الأذكار. حاول مجدداً.';
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   Future<void> incrementCounter(DhikrEntity dhikr) async {
@@ -98,7 +106,10 @@ class AdhkarListController extends GetxController {
     if (!_storage.audioEnabled) {
       return;
     }
-    await _audio.playAsset(AudioPathResolver.resolve(dhikr.audio));
+    await _audio.playAsset(
+      AudioPathResolver.resolve(dhikr.audio),
+      title: dhikr.text.preview(40),
+    );
   }
 
   Future<void> playCategoryAudio() async {
@@ -106,7 +117,10 @@ class AdhkarListController extends GetxController {
     if (current == null || !_storage.audioEnabled) {
       return;
     }
-    await _audio.playAsset(AudioPathResolver.resolve(current.audio));
+    await _audio.playAsset(
+      AudioPathResolver.resolve(current.audio),
+      title: current.category,
+    );
   }
 
   Future<void> shareDhikr(DhikrEntity dhikr) {

@@ -22,9 +22,15 @@ class InitialBinding extends Bindings {
     if (!Get.isRegistered<StorageService>()) {
       Get.put<StorageService>(StorageService().init(), permanent: true);
     }
-    Get.put<AudioService>(AudioService(), permanent: true);
-    Get.put<NotificationService>(NotificationService(), permanent: true);
-    Get.put<HapticService>(HapticService(), permanent: true);
+    if (!Get.isRegistered<AudioService>()) {
+      Get.put<AudioService>(AudioService(), permanent: true);
+    }
+    if (!Get.isRegistered<NotificationService>()) {
+      Get.put<NotificationService>(NotificationService(), permanent: true);
+    }
+    if (!Get.isRegistered<HapticService>()) {
+      Get.put<HapticService>(HapticService(), permanent: true);
+    }
 
     Get.lazyPut<LocalAdhkarSource>(() => LocalAdhkarSource(), fenix: true);
     Get.lazyPut<AdhkarRepository>(

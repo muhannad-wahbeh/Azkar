@@ -133,15 +133,16 @@ class SettingsScreen extends GetView<SettingsController> {
             children: [
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('تفعيل الصوت'),
-                value: controller.audioEnabled.value,
-                onChanged: controller.setAudioEnabled,
+                title: const Text('الانتقال التلقائي للذكر التالي'),
+                subtitle: const Text('بعد إكمال عدد الذكر الحالي'),
+                value: controller.autoAdvanceDhikr.value,
+                onChanged: controller.setAutoAdvanceDhikr,
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
-                title: const Text('تشغيل تلقائي'),
-                value: controller.autoplayEnabled.value,
-                onChanged: controller.setAutoplayEnabled,
+                title: const Text('تفعيل الصوت'),
+                value: controller.audioEnabled.value,
+                onChanged: controller.setAudioEnabled,
               ),
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -163,12 +164,6 @@ class SettingsScreen extends GetView<SettingsController> {
                 value: controller.hapticEnabled.value,
                 onChanged: controller.setHapticEnabled,
               ),
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('انتقال تلقائي بعد الاكتمال'),
-                value: controller.autoAdvance.value,
-                onChanged: controller.setAutoAdvance,
-              ),
             ],
           ),
           _Section(
@@ -177,7 +172,7 @@ class SettingsScreen extends GetView<SettingsController> {
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: Icon(Icons.menu_book_rounded),
-                title: Text('حصن المسلم'),
+                title: Text('أذكاري'),
                 subtitle: Text('تطبيق أذكار يعمل دون اتصال بالإنترنت'),
               ),
             ],

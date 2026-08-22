@@ -17,6 +17,12 @@ class FavoritesScreen extends GetView<FavoritesController> {
       if (controller.isLoading.value) {
         return const Center(child: CircularProgressIndicator());
       }
+      if (controller.error.value.isNotEmpty) {
+        return EmptyStateWidget(
+          icon: Icons.error_outline_rounded,
+          title: controller.error.value,
+        );
+      }
       if (controller.favorites.isEmpty) {
         return const EmptyStateWidget(
           icon: Icons.favorite_border_rounded,
@@ -34,9 +40,31 @@ class FavoritesScreen extends GetView<FavoritesController> {
             final dhikr = controller.favorites[index];
             return Dismissible(
               key: ValueKey(dhikr.storageKey),
-              direction: DismissDirection.endToStart,
+              direction: DismissDirection.startToEnd,
+              confirmDismiss: (_) async {
+                final result = await showDialog<bool>(
+                  context: context,
+                  builder: (context) => AlertDialog(
+                    title: const Text('إزالة من المفضلة'),
+                    content: const Text(
+                      'هل تريد إزالة هذا الذكر من المفضلة؟',
+                    ),
+                    actions: [
+                      TextButton(
+                        onPressed: () => Navigator.of(context).pop(false),
+                        child: const Text('إلغاء'),
+                      ),
+                      FilledButton(
+                        onPressed: () => Navigator.of(context).pop(true),
+                        child: const Text('إزالة'),
+                      ),
+                    ],
+                  ),
+                );
+                return result ?? false;
+              },
               background: Container(
-                alignment: Alignment.centerLeft,
+                alignment: Alignment.centerRight,
                 padding: const EdgeInsets.symmetric(horizontal: 20),
                 color: Colors.redAccent,
                 child: const Icon(Icons.delete_rounded, color: Colors.white),

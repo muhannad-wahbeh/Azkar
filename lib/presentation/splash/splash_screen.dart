@@ -27,7 +27,7 @@ class _SplashScreenState extends State<SplashScreen>
     super.initState();
     _animationController = AnimationController(
       vsync: this,
-      duration: const Duration(seconds: 20),
+      duration: const Duration(seconds: 2),
     )..repeat();
     _fade = CurvedAnimation(
       parent: _animationController,
@@ -81,48 +81,54 @@ class _SplashScreenState extends State<SplashScreen>
             Center(
               child: FadeTransition(
                 opacity: _fade,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.nightlight_round,
-                      color: AppColors.lightGoldLight.withValues(alpha: 0.9),
-                      size: 58,
-                    ),
-                    const SizedBox(height: 24),
-                    const Text(
-                      'حصن المسلم',
-                      style: TextStyle(
-                        fontFamily: 'Amiri',
-                        fontSize: 46,
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.lightGoldLight,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    const Text(
-                      'أذكار وأدعية',
-                      style: TextStyle(
-                        fontFamily: 'Cairo',
-                        fontSize: 18,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Obx(() {
-                      if (controller.error.value.isEmpty) {
-                        return const SizedBox(height: 28);
-                      }
-                      return Padding(
-                        padding: const EdgeInsets.all(28),
-                        child: Text(
-                          controller.error.value,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(color: Colors.white),
+                child: SafeArea(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        width: 280,
+                        child: Image.asset(
+                          'assets/images/logo.png',
+                          fit: BoxFit.contain,
                         ),
-                      );
-                    }),
-                  ],
+                      ),
+                      Obx(() {
+                        if (controller.error.value.isEmpty) {
+                          return const SizedBox(height: 28);
+                        }
+                        return Padding(
+                          padding: const EdgeInsets.all(28),
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                controller.error.value,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(color: Colors.white),
+                              ),
+                              const SizedBox(height: 16),
+                              FilledButton.icon(
+                                onPressed: controller.isRetrying.value
+                                    ? null
+                                    : controller.retry,
+                                icon: controller.isRetrying.value
+                                    ? const SizedBox(
+                                        width: 18,
+                                        height: 18,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2,
+                                          color: Colors.white,
+                                        ),
+                                      )
+                                    : const Icon(Icons.refresh_rounded),
+                                label: const Text('إعادة المحاولة'),
+                              ),
+                            ],
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
                 ),
               ),
             ),

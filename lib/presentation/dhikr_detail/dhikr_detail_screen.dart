@@ -40,6 +40,12 @@ class DhikrDetailScreen extends GetView<DhikrDetailController> {
         ],
       ),
       body: Obx(() {
+        if (controller.error.value.isNotEmpty) {
+          return EmptyStateWidget(
+            icon: Icons.error_outline_rounded,
+            title: controller.error.value,
+          );
+        }
         final dhikr = controller.currentDhikr;
         if (dhikr == null) {
           return const EmptyStateWidget(
@@ -100,9 +106,12 @@ class DhikrDetailScreen extends GetView<DhikrDetailController> {
                     child: Row(
                       children: [
                         IconButton.filledTonal(
-                          tooltip: 'السابق',
-                          onPressed: controller.previous,
-                          icon: const Icon(Icons.arrow_back_rounded),
+                          tooltip: 'التالي',
+                          onPressed: controller.currentIndex.value <
+                                  controller.adhkar.length - 1
+                              ? controller.next
+                              : null,
+                          icon: const Icon(Icons.chevron_right_rounded),
                         ),
                         const Spacer(),
                         FilledButton.icon(
@@ -112,9 +121,11 @@ class DhikrDetailScreen extends GetView<DhikrDetailController> {
                         ),
                         const Spacer(),
                         IconButton.filledTonal(
-                          tooltip: 'التالي',
-                          onPressed: controller.next,
-                          icon: const Icon(Icons.arrow_forward_rounded),
+                          tooltip: 'السابق',
+                          onPressed: controller.currentIndex.value > 0
+                              ? controller.previous
+                              : null,
+                          icon: const Icon(Icons.chevron_left_rounded),
                         ),
                       ],
                     ),

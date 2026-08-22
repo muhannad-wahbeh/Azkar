@@ -9,8 +9,14 @@ class NotificationService extends GetxService {
   static const _channelId = 'adhkar_reminders';
   static const _channelName = 'تذكير الأذكار';
 
+  // فئة أذكار الصباح والمساء
+  static const int morningCategoryId = 1;
+  static const int eveningCategoryId = 1;
+
   final FlutterLocalNotificationsPlugin _notifications =
       FlutterLocalNotificationsPlugin();
+
+  bool _initialized = false;
 
   @override
   void onInit() {
@@ -19,9 +25,17 @@ class NotificationService extends GetxService {
   }
 
   Future<void> init() async {
+    if (_initialized) {
+      return;
+    }
+
     const settings = InitializationSettings(
       android: AndroidInitializationSettings('@mipmap/ic_launcher'),
-      iOS: DarwinInitializationSettings(),
+      iOS: DarwinInitializationSettings(
+        requestAlertPermission: false,
+        requestBadgePermission: false,
+        requestSoundPermission: false,
+      ),
     );
 
     await _notifications.initialize(
@@ -34,30 +48,54 @@ class NotificationService extends GetxService {
       },
     );
 
-    await _notifications
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >()
-        ?.requestNotificationsPermission();
+    _initialized = true;
   }
 
-  Future<void> scheduleMorningAdhkar(TimeOfDay time) {
+  /// يطلب إذن الإشعارات على Android و iOS. يرجع true إذا منح المستخدم الإذن.
+  Future<bool> requestPermission() async {
+    await init();
+
+    final androidPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    final androidGranted = await androidPlugin?.requestNotificationsPermission();
+
+    final iOSPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+            IOSFlutterLocalNotificationsPlugin>();
+    final iOSGranted = await iOSPlugin?.requestPermissions(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    return androidGranted ?? iOSGranted ?? false;
+  }
+
+  Future<bool> canScheduleExactNotifications() async {
+    final androidPlugin = _notifications
+        .resolvePlatformSpecificImplementation<
+            AndroidFlutterLocalNotificationsPlugin>();
+    return await androidPlugin?.canScheduleExactNotifications() ?? true;
+  }
+
+  Future<void> scheduleMorningAdhkar(TimeOfDay time) async {
     return _scheduleDaily(
       id: 1,
       time: time,
       title: 'أذكار الصباح',
-      body: 'حافظ على أذكار الصباح - حصن المسلم',
-      categoryId: 1,
+      body: 'حافظ على أذكار الصباح - أذكاري',
+      categoryId: morningCategoryId,
     );
   }
 
-  Future<void> scheduleEveningAdhkar(TimeOfDay time) {
+  Future<void> scheduleEveningAdhkar(TimeOfDay time) async {
     return _scheduleDaily(
       id: 2,
       time: time,
       title: 'أذكار المساء',
-      body: 'لا تنس أذكار المساء - حصن المسلم',
-      categoryId: 1,
+      body: 'لا تنس أذكار المساء - أذكاري',
+      categoryId: eveningCategoryId,
     );
   }
 
@@ -70,6 +108,10 @@ class NotificationService extends GetxService {
     required String body,
     required int categoryId,
   }) async {
+    if (!await canScheduleExactNotifications()) {
+      return;
+    }
+
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         _channelId,

@@ -21,7 +21,7 @@ class AdhkarApp extends StatelessWidget {
       builder: (_, _) => Directionality(
         textDirection: TextDirection.rtl,
         child: GetMaterialApp(
-          title: 'حصن المسلم',
+          title: 'أذكاري',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,

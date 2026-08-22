@@ -37,11 +37,16 @@ class StorageService extends GetxService {
   }
 
   double get fontScale {
-    return (_settingsBox.get(HiveKeys.fontScale, defaultValue: 1.0) as num)
-        .toDouble();
+    return _readDouble(
+      HiveKeys.fontScale,
+      defaultValue: 1.0,
+      min: 0.85,
+      max: 1.35,
+    );
   }
 
-  set fontScale(double value) => _settingsBox.put(HiveKeys.fontScale, value);
+  set fontScale(double value) =>
+      _settingsBox.put(HiveKeys.fontScale, value.clamp(0.85, 1.35));
 
   String get fontFamily {
     return _settingsBox
@@ -52,8 +57,7 @@ class StorageService extends GetxService {
   set fontFamily(String value) => _settingsBox.put(HiveKeys.fontFamily, value);
 
   bool get notificationsEnabled {
-    return _settingsBox.get(HiveKeys.notificationsEnabled, defaultValue: false)
-        as bool;
+    return _readBool(HiveKeys.notificationsEnabled, defaultValue: false);
   }
 
   set notificationsEnabled(bool value) {
@@ -61,11 +65,7 @@ class StorageService extends GetxService {
   }
 
   bool get morningReminderEnabled {
-    return _settingsBox.get(
-          HiveKeys.morningReminderEnabled,
-          defaultValue: false,
-        )
-        as bool;
+    return _readBool(HiveKeys.morningReminderEnabled, defaultValue: false);
   }
 
   set morningReminderEnabled(bool value) {
@@ -73,11 +73,7 @@ class StorageService extends GetxService {
   }
 
   bool get eveningReminderEnabled {
-    return _settingsBox.get(
-          HiveKeys.eveningReminderEnabled,
-          defaultValue: false,
-        )
-        as bool;
+    return _readBool(HiveKeys.eveningReminderEnabled, defaultValue: false);
   }
 
   set eveningReminderEnabled(bool value) {
@@ -97,44 +93,44 @@ class StorageService extends GetxService {
       _settingsBox.put(HiveKeys.eveningTime, _formatTime(value));
 
   bool get hapticEnabled {
-    return _settingsBox.get(HiveKeys.hapticEnabled, defaultValue: true) as bool;
+    return _readBool(HiveKeys.hapticEnabled, defaultValue: true);
   }
 
   set hapticEnabled(bool value) =>
       _settingsBox.put(HiveKeys.hapticEnabled, value);
 
   bool get audioEnabled {
-    return _settingsBox.get(HiveKeys.audioEnabled, defaultValue: true) as bool;
+    return _readBool(HiveKeys.audioEnabled, defaultValue: true);
   }
 
   set audioEnabled(bool value) =>
       _settingsBox.put(HiveKeys.audioEnabled, value);
 
-  bool get autoplayEnabled {
-    return _settingsBox.get(HiveKeys.autoplayEnabled, defaultValue: false)
-        as bool;
+  bool get autoAdvanceDhikr {
+    return _readBool(HiveKeys.autoAdvanceDhikr, defaultValue: true);
   }
 
-  set autoplayEnabled(bool value) =>
-      _settingsBox.put(HiveKeys.autoplayEnabled, value);
+  set autoAdvanceDhikr(bool value) {
+    _settingsBox.put(HiveKeys.autoAdvanceDhikr, value);
+  }
 
   double get playbackSpeed {
-    return (_settingsBox.get(HiveKeys.playbackSpeed, defaultValue: 1.0) as num)
-        .toDouble();
+    return _readDouble(
+      HiveKeys.playbackSpeed,
+      defaultValue: 1.0,
+      allowedValues: {0.75, 1.0, 1.25},
+    );
   }
 
   set playbackSpeed(double value) =>
       _settingsBox.put(HiveKeys.playbackSpeed, value);
 
-  bool get autoAdvance {
-    return _settingsBox.get(HiveKeys.autoAdvance, defaultValue: false) as bool;
-  }
-
-  set autoAdvance(bool value) => _settingsBox.put(HiveKeys.autoAdvance, value);
-
   bool isFavorite(int categoryId, int dhikrId) {
-    return _favoritesBox.get(_key(categoryId, dhikrId), defaultValue: false)
-        as bool;
+    return _readBool(
+      _key(categoryId, dhikrId),
+      defaultValue: false,
+      box: _favoritesBox,
+    );
   }
 
   Future<bool> toggleFavorite(int categoryId, int dhikrId) async {
@@ -155,8 +151,11 @@ class StorageService extends GetxService {
   }
 
   int getProgress(int categoryId, int dhikrId) {
-    return (_progressBox.get(_key(categoryId, dhikrId), defaultValue: 0) as num)
-        .toInt();
+    return _readInt(
+      _key(categoryId, dhikrId),
+      defaultValue: 0,
+      box: _progressBox,
+    );
   }
 
   Future<void> saveProgress(int categoryId, int dhikrId, int count) {
@@ -207,10 +206,12 @@ class StorageService extends GetxService {
     if (parts.length != 2) {
       return fallback;
     }
-    return TimeOfDay(
-      hour: int.tryParse(parts.first) ?? fallback.hour,
-      minute: int.tryParse(parts.last) ?? fallback.minute,
-    );
+    final hour = int.tryParse(parts.first);
+    final minute = int.tryParse(parts.last);
+    if (hour == null || minute == null) {
+      return fallback;
+    }
+    return TimeOfDay(hour: hour.clamp(0, 23), minute: minute.clamp(0, 59));
   }
 
   String _formatTime(TimeOfDay time) {
@@ -218,4 +219,51 @@ class StorageService extends GetxService {
   }
 
   String _key(int categoryId, int dhikrId) => '${categoryId}_$dhikrId';
+
+  bool _readBool(String key, {required bool defaultValue, Box<dynamic>? box}) {
+    final value = (box ?? _settingsBox).get(key, defaultValue: defaultValue);
+    if (value is bool) {
+      return value;
+    }
+    if (value is String) {
+      return value.toLowerCase() == 'true';
+    }
+    return defaultValue;
+  }
+
+  int _readInt(String key, {required int defaultValue, Box<dynamic>? box}) {
+    final value = (box ?? _settingsBox).get(key, defaultValue: defaultValue);
+    if (value is int) {
+      return value;
+    }
+    if (value is num) {
+      return value.toInt();
+    }
+    return int.tryParse(value?.toString() ?? '') ?? defaultValue;
+  }
+
+  double _readDouble(
+    String key, {
+    required double defaultValue,
+    double? min,
+    double? max,
+    Set<double>? allowedValues,
+  }) {
+    final value = _settingsBox.get(key, defaultValue: defaultValue);
+    double result;
+    if (value is double) {
+      result = value;
+    } else if (value is num) {
+      result = value.toDouble();
+    } else {
+      result = double.tryParse(value?.toString() ?? '') ?? defaultValue;
+    }
+    if (allowedValues != null && !allowedValues.contains(result)) {
+      return defaultValue;
+    }
+    if (min != null && max != null) {
+      return result.clamp(min, max).toDouble();
+    }
+    return result;
+  }
 }

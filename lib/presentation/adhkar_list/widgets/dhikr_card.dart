@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
 import '../../../app/routes/app_routes.dart';
-import '../../../app/theme/app_colors.dart';
-import '../../../core/extensions/string_extensions.dart';
 import '../../../domain/entities/dhikr_entity.dart';
 import '../../widgets/arabic_text.dart';
 import 'counter_widget.dart';
@@ -52,9 +50,9 @@ class DhikrCard extends StatelessWidget {
             start: 0,
             child: Container(
               width: 4,
-              decoration: const BoxDecoration(
-                color: AppColors.lightGold,
-                borderRadius: BorderRadiusDirectional.horizontal(
+              decoration: BoxDecoration(
+                color: Theme.of(context).colorScheme.secondary,
+                borderRadius: const BorderRadiusDirectional.horizontal(
                   start: Radius.circular(8),
                 ),
               ),
@@ -119,27 +117,6 @@ class DhikrCard extends StatelessWidget {
                               onPressed: onReset,
                             ),
                           ],
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.primary.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: Text(
-                          '× ${dhikr.count.toArabicString()}',
-                          style: TextStyle(
-                            fontFamily: 'Cairo',
-                            fontWeight: FontWeight.w900,
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
                         ),
                       ),
                     ],

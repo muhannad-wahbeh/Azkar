@@ -52,7 +52,9 @@ class AudioPlayerBar extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        audio.currentAudioFile.value.split('/').last,
+                        audio.currentTitle.value.isNotEmpty
+                            ? audio.currentTitle.value
+                            : audio.currentAudioFile.value.split('/').last,
                         overflow: TextOverflow.ellipsis,
                         textAlign: TextAlign.right,
                         style: const TextStyle(

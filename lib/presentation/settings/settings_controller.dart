@@ -22,9 +22,8 @@ class SettingsController extends GetxController {
   final Rx<TimeOfDay> eveningTime = const TimeOfDay(hour: 16, minute: 0).obs;
   final RxBool hapticEnabled = true.obs;
   final RxBool audioEnabled = true.obs;
-  final RxBool autoplayEnabled = false.obs;
+  final RxBool autoAdvanceDhikr = true.obs;
   final RxDouble playbackSpeed = 1.0.obs;
-  final RxBool autoAdvance = false.obs;
 
   @override
   void onInit() {
@@ -43,9 +42,8 @@ class SettingsController extends GetxController {
     eveningTime.value = _storage.eveningTime;
     hapticEnabled.value = _storage.hapticEnabled;
     audioEnabled.value = _storage.audioEnabled;
-    autoplayEnabled.value = _storage.autoplayEnabled;
+    autoAdvanceDhikr.value = _storage.autoAdvanceDhikr;
     playbackSpeed.value = _storage.playbackSpeed;
-    autoAdvance.value = _storage.autoAdvance;
   }
 
   void setThemeMode(ThemeMode mode) {
@@ -65,6 +63,20 @@ class SettingsController extends GetxController {
   }
 
   Future<void> setNotificationsEnabled(bool value) async {
+    if (value) {
+      final granted = await _notifications.requestPermission();
+      if (!granted) {
+        notificationsEnabled.value = false;
+        _storage.notificationsEnabled = false;
+        Get.snackbar(
+          'إذن الإشعارات',
+          'لم يتم منح إذن الإشعارات. يمكنك تفعيله من إعدادات الجهاز.',
+          snackPosition: SnackPosition.BOTTOM,
+        );
+        return;
+      }
+    }
+
     notificationsEnabled.value = value;
     _storage.notificationsEnabled = value;
     if (!value) {
@@ -108,20 +120,15 @@ class SettingsController extends GetxController {
     _storage.audioEnabled = value;
   }
 
-  void setAutoplayEnabled(bool value) {
-    autoplayEnabled.value = value;
-    _storage.autoplayEnabled = value;
+  void setAutoAdvanceDhikr(bool value) {
+    autoAdvanceDhikr.value = value;
+    _storage.autoAdvanceDhikr = value;
   }
 
   Future<void> setPlaybackSpeed(double value) async {
     playbackSpeed.value = value;
     _storage.playbackSpeed = value;
     await _audio.setPlaybackSpeed(value);
-  }
-
-  void setAutoAdvance(bool value) {
-    autoAdvance.value = value;
-    _storage.autoAdvance = value;
   }
 
   Future<void> _rescheduleNotifications() async {

@@ -12,6 +12,7 @@ class HomeController extends GetxController {
   final RxList<CategoryEntity> categories = <CategoryEntity>[].obs;
   final RxBool isLoading = true.obs;
   final RxInt currentTab = 0.obs;
+  final RxString error = ''.obs;
 
   CategoryEntity? get featuredCategory =>
       categories.isEmpty ? null : categories.first;
@@ -24,8 +25,14 @@ class HomeController extends GetxController {
 
   Future<void> loadCategories() async {
     isLoading.value = true;
-    categories.assignAll(await _getAllCategories());
-    isLoading.value = false;
+    error.value = '';
+    try {
+      categories.assignAll(await _getAllCategories());
+    } catch (exception) {
+      error.value = 'تعذر تحميل الأذكار. تحقق من الملفات وحاول مجدداً.';
+    } finally {
+      isLoading.value = false;
+    }
   }
 
   void navigateToCategory(CategoryEntity category) {

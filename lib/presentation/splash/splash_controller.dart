@@ -8,6 +8,7 @@ class SplashController extends GetxController {
 
   final GetAllCategories _getAllCategories;
   final RxString error = ''.obs;
+  final RxBool isRetrying = false.obs;
 
   @override
   void onReady() {
@@ -15,15 +16,22 @@ class SplashController extends GetxController {
     _bootstrap();
   }
 
+  Future<void> retry() async {
+    isRetrying.value = true;
+    await _bootstrap();
+    isRetrying.value = false;
+  }
+
   Future<void> _bootstrap() async {
     final minimumSplash = Future<void>.delayed(
       const Duration(milliseconds: 2500),
     );
     try {
+      error.value = '';
       await Future.wait([_getAllCategories(), minimumSplash]);
       Get.offAllNamed(Routes.home);
     } catch (exception) {
-      error.value = exception.toString();
+      error.value = 'تعذر تحميل بيانات التطبيق. تحقق من الملفات وحاول مجدداً.';
     }
   }
 }

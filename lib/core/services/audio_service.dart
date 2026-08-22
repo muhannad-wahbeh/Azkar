@@ -11,11 +11,14 @@ class AudioService extends GetxService {
   final Rx<Duration> position = Duration.zero.obs;
   final Rx<Duration> duration = Duration.zero.obs;
   final RxString currentAudioFile = ''.obs;
+  final RxString currentTitle = ''.obs;
   final RxDouble speed = 1.0.obs;
 
   StreamSubscription<PlayerState>? _playerStateSubscription;
   StreamSubscription<Duration>? _positionSubscription;
   StreamSubscription<Duration?>? _durationSubscription;
+
+  AudioSession? _session;
 
   @override
   void onInit() {
@@ -24,30 +27,54 @@ class AudioService extends GetxService {
     _bindPlayer();
   }
 
-  Future<void> playAsset(String assetPath) async {
+  Future<void> playAsset(
+    String assetPath, {
+    String title = '',
+  }) async {
     if (assetPath.isEmpty) {
       return;
     }
 
-    if (currentAudioFile.value == assetPath &&
-        _player.playerState.processingState != ProcessingState.completed) {
-      await _player.play();
-      return;
-    }
+    try {
+      if (currentAudioFile.value == assetPath &&
+          _player.playerState.processingState != ProcessingState.completed) {
+        await _player.play();
+        await _session?.setActive(true);
+        return;
+      }
 
-    currentAudioFile.value = assetPath;
-    await _player.setAsset(assetPath);
-    await _player.setSpeed(speed.value);
+      currentAudioFile.value = assetPath;
+      currentTitle.value = title;
+      await _session?.setActive(true);
+      await _player.setAsset(assetPath);
+      await _player.setSpeed(speed.value);
+      await _player.play();
+    } catch (exception) {
+      currentAudioFile.value = '';
+      currentTitle.value = '';
+      Get.snackbar(
+        'خطأ في تشغيل الصوت',
+        'تعذر تحميل الملف الصوتي.',
+        snackPosition: SnackPosition.BOTTOM,
+      );
+    }
+  }
+
+  Future<void> pause() async {
+    await _player.pause();
+    await _session?.setActive(false);
+  }
+
+  Future<void> resume() async {
+    await _session?.setActive(true);
     await _player.play();
   }
 
-  Future<void> pause() => _player.pause();
-
-  Future<void> resume() => _player.play();
-
   Future<void> stop() async {
     await _player.stop();
+    await _session?.setActive(false);
     currentAudioFile.value = '';
+    currentTitle.value = '';
     progress.value = 0;
     position.value = Duration.zero;
   }
@@ -60,8 +87,8 @@ class AudioService extends GetxService {
   }
 
   Future<void> _configureSession() async {
-    final session = await AudioSession.instance;
-    await session.configure(
+    _session = await AudioSession.instance;
+    await _session!.configure(
       const AudioSessionConfiguration(
         avAudioSessionCategory: AVAudioSessionCategory.playback,
         androidAudioAttributes: AndroidAudioAttributes(
@@ -78,6 +105,7 @@ class AudioService extends GetxService {
       isPlaying.value = state.playing;
       if (state.processingState == ProcessingState.completed) {
         isPlaying.value = false;
+        _session?.setActive(false);
       }
     });
     _positionSubscription = _player.positionStream.listen((value) {

@@ -46,3 +46,7 @@ app.*.map.json
 /android/app/debug
 /android/app/profile
 /android/app/release
+
+# Development tools and reports (kept locally, not versioned)
+/tools/
+/assets/data/*.bak

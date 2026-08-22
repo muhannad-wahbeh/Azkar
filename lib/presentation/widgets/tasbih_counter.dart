@@ -68,64 +68,54 @@ class _TasbihCounterState extends State<TasbihCounter>
             progressColor: Theme.of(context).colorScheme.secondary,
             backgroundColor: Theme.of(context).dividerColor,
             circularStrokeCap: CircularStrokeCap.round,
-            center: Material(
-              color: complete
-                  ? Theme.of(context).colorScheme.secondary
-                  : Theme.of(context).colorScheme.primary,
-              shape: const CircleBorder(),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: () async {
-                  await _controller.reverse();
-                  await _controller.forward();
-                  widget.onTap();
-                },
-                onLongPress: widget.onReset,
-                child: SizedBox.square(
-                  dimension: widget.size - 14,
-                  child: Center(
-                    child: AnimatedSwitcher(
-                      duration: const Duration(milliseconds: 180),
-                      transitionBuilder: (child, animation) {
-                        return SlideTransition(
-                          position: Tween<Offset>(
-                            begin: const Offset(0, 0.35),
-                            end: Offset.zero,
-                          ).animate(animation),
-                          child: FadeTransition(
-                            opacity: animation,
-                            child: child,
+            center: Semantics(
+              button: true,
+              label: 'اضغط للعد، اضغط مطولاً للإعادة',
+              child: Material(
+                color: complete
+                    ? Theme.of(context).colorScheme.secondary
+                    : Theme.of(context).colorScheme.primary,
+                shape: const CircleBorder(),
+                child: InkWell(
+                  customBorder: const CircleBorder(),
+                  onTap: () {
+                    widget.onTap();
+                    _controller.reverse().then((_) => _controller.forward());
+                  },
+                  onLongPress: widget.onReset,
+                  child: SizedBox.square(
+                    dimension: widget.size - 14,
+                    child: Center(
+                      child: AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 180),
+                        transitionBuilder: (child, animation) {
+                          return SlideTransition(
+                            position: Tween<Offset>(
+                              begin: const Offset(0, 0.35),
+                              end: Offset.zero,
+                            ).animate(animation),
+                            child: FadeTransition(
+                              opacity: animation,
+                              child: child,
+                            ),
+                          );
+                        },
+                        child: Text(
+                          '${widget.current.toArabicString()} / ${widget.total.toArabicString()}',
+                          key: ValueKey(widget.current),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontFamily: 'Cairo',
+                            fontWeight: FontWeight.w900,
+                            fontSize: 15,
                           ),
-                        );
-                      },
-                      child: Text(
-                        '${widget.current.toArabicString()} / ${widget.total.toArabicString()}',
-                        key: ValueKey(widget.current),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontFamily: 'Cairo',
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15,
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ),
-        ),
-        const SizedBox(height: 6),
-        AnimatedOpacity(
-          opacity: widget.current == 0 ? 1 : 0,
-          duration: const Duration(milliseconds: 200),
-          child: Text(
-            'اضغط للعد',
-            style: TextStyle(
-              fontFamily: 'Cairo',
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
           ),
         ),

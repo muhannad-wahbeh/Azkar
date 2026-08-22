@@ -16,7 +16,6 @@ class HiveKeys {
   static const eveningTime = 'eveningTime';
   static const hapticEnabled = 'hapticEnabled';
   static const audioEnabled = 'audioEnabled';
-  static const autoplayEnabled = 'autoplayEnabled';
+  static const autoAdvanceDhikr = 'autoAdvanceDhikr';
   static const playbackSpeed = 'playbackSpeed';
-  static const autoAdvance = 'autoAdvance';
 }

@@ -50,6 +50,11 @@ class AdhkarListScreen extends GetView<AdhkarListController> {
         ),
         body: controller.isLoading.value
             ? const Center(child: CircularProgressIndicator())
+            : controller.error.value.isNotEmpty
+            ? EmptyStateWidget(
+                icon: Icons.error_outline_rounded,
+                title: controller.error.value,
+              )
             : controller.adhkar.isEmpty
             ? const EmptyStateWidget(
                 icon: Icons.menu_book_rounded,

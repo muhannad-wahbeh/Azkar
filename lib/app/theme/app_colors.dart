@@ -13,7 +13,6 @@ class AppColors {
   static const lightTextPrimary = Color(0xFF1A1A2E);
   static const lightTextSecondary = Color(0xFF4A4A68);
   static const lightDivider = Color(0xFFE8E0D0);
-  static const lightAccent = Color(0xFF8B4513);
 
   static const darkBackground = Color(0xFF0D1117);
   static const darkSurface = Color(0xFF161B22);
@@ -25,5 +24,4 @@ class AppColors {
   static const darkTextPrimary = Color(0xFFF0EBE3);
   static const darkTextSecondary = Color(0xFFB0A898);
   static const darkDivider = Color(0xFF2D3748);
-  static const darkAccent = Color(0xFFC9956C);
 }

@@ -1,5 +1,6 @@
 import 'package:get/get.dart';
 
+import '../../core/extensions/string_extensions.dart';
 import '../../core/services/audio_service.dart';
 import '../../core/services/haptic_service.dart';
 import '../../core/services/storage_service.dart';
@@ -26,6 +27,7 @@ class DhikrDetailController extends GetxController {
   final RxInt currentIndex = 0.obs;
   final RxMap<int, int> counters = <int, int>{}.obs;
   final RxDouble fontScale = 1.15.obs;
+  final RxString error = ''.obs;
 
   DhikrEntity? get currentDhikr {
     if (adhkar.isEmpty || currentIndex.value >= adhkar.length) {
@@ -42,21 +44,26 @@ class DhikrDetailController extends GetxController {
   }
 
   Future<void> load() async {
-    final args = Get.arguments;
-    final categoryId = args is Map ? args['categoryId'] as int? ?? 1 : 1;
-    final dhikrId = args is Map ? args['dhikrId'] as int? : null;
-    final loadedCategory = await _getCategoryAdhkar.getCategory(categoryId);
-    category.value = loadedCategory;
-    adhkar.assignAll(loadedCategory?.adhkar ?? const []);
-    counters.assignAll({
-      for (final item in adhkar)
-        item.id: _storage.getProgress(item.categoryId, item.id),
-    });
-    if (dhikrId != null) {
-      final index = adhkar.indexWhere((item) => item.id == dhikrId);
-      if (index >= 0) {
-        currentIndex.value = index;
+    error.value = '';
+    try {
+      final args = Get.arguments;
+      final categoryId = args is Map ? args['categoryId'] as int? ?? 1 : 1;
+      final dhikrId = args is Map ? args['dhikrId'] as int? : null;
+      final loadedCategory = await _getCategoryAdhkar.getCategory(categoryId);
+      category.value = loadedCategory;
+      adhkar.assignAll(loadedCategory?.adhkar ?? const []);
+      counters.assignAll({
+        for (final item in adhkar)
+          item.id: _storage.getProgress(item.categoryId, item.id),
+      });
+      if (dhikrId != null) {
+        final index = adhkar.indexWhere((item) => item.id == dhikrId);
+        if (index >= 0) {
+          currentIndex.value = index;
+        }
       }
+    } catch (exception) {
+      error.value = 'تعذر تحميل الذكر. حاول مجدداً.';
     }
   }
 
@@ -66,11 +73,17 @@ class DhikrDetailController extends GetxController {
       return;
     }
     final current = counters[dhikr.id] ?? 0;
-    final next = current >= dhikr.count ? dhikr.count : current + 1;
-    counters[dhikr.id] = next;
-    await _storage.saveProgress(dhikr.categoryId, dhikr.id, next);
-    if (next >= dhikr.count) {
+    final wasComplete = current >= dhikr.count;
+    final updatedCount = current >= dhikr.count ? dhikr.count : current + 1;
+    counters[dhikr.id] = updatedCount;
+    await _storage.saveProgress(dhikr.categoryId, dhikr.id, updatedCount);
+    if (updatedCount >= dhikr.count) {
       await _haptic.success();
+      if (!wasComplete &&
+          _storage.autoAdvanceDhikr &&
+          currentIndex.value < adhkar.length - 1) {
+        next();
+      }
     } else {
       await _haptic.lightImpact();
     }
@@ -109,9 +122,12 @@ class DhikrDetailController extends GetxController {
 
   Future<void> playAudio() async {
     final dhikr = currentDhikr;
-    if (dhikr == null) {
+    if (dhikr == null || !_storage.audioEnabled) {
       return;
     }
-    await _audio.playAsset(AudioPathResolver.resolve(dhikr.audio));
+    await _audio.playAsset(
+      AudioPathResolver.resolve(dhikr.audio),
+      title: dhikr.text.preview(40),
+    );
   }
 }
